@@ -1,0 +1,120 @@
+api:
+  enabled: true
+  address: 0.0.0.0:8686
+
+sources:
+  docker:
+    type: docker_logs
+    auto_partial_merge: true
+
+transforms:
+  normalize:
+    type: remap
+    inputs:
+      - docker
+    source: |
+      raw_message = to_string!(.message)
+      parsed = parse_json(raw_message) ?? {}
+
+      if is_string(parsed.timestamp) {
+        .timestamp = parsed.timestamp
+      } else {
+        .timestamp = format_timestamp!(now(), format: "%+")
+      }
+
+      if is_string(parsed.service) {
+        .service = parsed.service
+      } else if is_string(.container_name) {
+        .service = replace(to_string!(.container_name), r'^/', "")
+      } else {
+        .service = "unknown-service"
+      }
+
+      if is_string(parsed.level) {
+        .level = downcase(to_string!(parsed.level))
+      } else {
+        .level = "info"
+      }
+
+      if is_string(parsed.event) {
+        .event = parsed.event
+      } else {
+        .event = "log"
+      }
+
+      if is_string(parsed.message) {
+        .message = parsed.message
+      } else {
+        .message = raw_message
+      }
+
+      if exists(parsed.chat_session_id) {
+        .chat_session_id = to_string!(parsed.chat_session_id)
+      } else {
+        .chat_session_id = ""
+      }
+
+      if exists(parsed.turn_id) {
+        .turn_id = to_string!(parsed.turn_id)
+      } else {
+        .turn_id = ""
+      }
+
+      if exists(parsed.request_id) {
+        .request_id = to_string!(parsed.request_id)
+      }
+
+      if exists(parsed.tool_call_id) {
+        .tool_call_id = to_string!(parsed.tool_call_id)
+      }
+
+      .source = "docker"
+      .env = get_env_var("LOG_ENV") ?? "local"
+
+      attrs = if is_object(parsed.attrs) { parsed.attrs } else { {} }
+      if exists(.container_id) { attrs.container_id = .container_id }
+      if exists(.container_name) { attrs.container_name = replace(to_string!(.container_name), r'^/', "") }
+      if exists(.image) { attrs.image = .image }
+      if exists(.stream) { attrs.stream = .stream }
+      .attrs = attrs
+
+  redact:
+    type: remap
+    inputs:
+      - normalize
+    source: |
+      clean_message = to_string!(.message)
+      clean_message = replace(clean_message, r'(?i)bearer\\s+[a-z0-9\\-\\._=]+', "bearer [REDACTED]")
+      clean_message = replace(clean_message, r'(?i)(api[_-]?key|token|secret|password)\\s*[:=]\\s*[^\\s,;]+', "[REDACTED]")
+      .message = clean_message
+
+      if is_object(.attrs) {
+        if exists(.attrs.authorization) { .attrs.authorization = "[REDACTED]" }
+        if exists(.attrs.token) { .attrs.token = "[REDACTED]" }
+        if exists(.attrs.api_key) { .attrs.api_key = "[REDACTED]" }
+        if exists(.attrs.secret) { .attrs.secret = "[REDACTED]" }
+        if exists(.attrs.password) { .attrs.password = "[REDACTED]" }
+      }
+
+  ensure_required:
+    type: remap
+    inputs:
+      - redact
+    source: |
+      if .chat_session_id == "" { .chat_session_id = "unknown" }
+      if .turn_id == "" { .turn_id = "unknown" }
+
+sinks:
+  loki:
+    type: loki
+    inputs:
+      - ensure_required
+    endpoint: http://loki:3100
+    encoding:
+      codec: json
+    labels:
+      service: "{{ service }}"
+      level: "{{ level }}"
+      env: "{{ env }}"
+      source: "{{ source }}"
+    remove_label_fields: true

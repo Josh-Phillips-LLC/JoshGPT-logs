@@ -1,0 +1,36 @@
+name: validate
+
+on:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Render docker compose config
+        run: docker compose -f compose/docker-compose.yml config >/dev/null
+
+      - name: Validate Vector configuration
+        run: |
+          docker run --rm \
+            -v "$PWD/vector/vector.yaml:/etc/vector/vector.yaml:ro" \
+            timberio/vector:0.40.1-debian \
+            validate --skip-healthchecks /etc/vector/vector.yaml
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validation dependencies
+        run: pip install --disable-pip-version-check jsonschema PyYAML
+
+      - name: Validate YAML syntax
+        run: python scripts/validate_yaml.py
+
+      - name: Validate log schema samples
+        run: python scripts/validate_samples.py

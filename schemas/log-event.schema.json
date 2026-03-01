@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://joshgpt-logs/schemas/log-event.schema.json",
+  "title": "JoshGPT Log Event",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "timestamp",
+    "service",
+    "level",
+    "event",
+    "message",
+    "chat_session_id",
+    "turn_id"
+  ],
+  "properties": {
+    "timestamp": {
+      "type": "string",
+      "minLength": 1
+    },
+    "service": {
+      "type": "string",
+      "minLength": 1
+    },
+    "level": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message": {
+      "type": "string"
+    },
+    "chat_session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "turn_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "tool_call_id": {
+      "type": "string"
+    },
+    "attrs": {
+      "type": "object"
+    },
+    "env": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    }
+  }
+}

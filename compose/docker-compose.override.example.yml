@@ -1,0 +1,10 @@
+# Copy to compose/docker-compose.override.yml for local-only changes.
+# Do not commit the real override file.
+services:
+  vector:
+    environment:
+      LOG_ENV: dev-local
+    # Example future mounts for phase 2/3 (VS Code / LM Studio logs)
+    # volumes:
+    #   - /path/to/vscode/logs:/mnt/vscode-logs:ro
+    #   - /path/to/lmstudio/logs:/mnt/lmstudio-logs:ro

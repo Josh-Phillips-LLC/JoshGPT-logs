@@ -1,0 +1,55 @@
+name: joshgpt-logs
+
+services:
+  loki:
+    image: ${LOKI_IMAGE:-grafana/loki:2.9.8}
+    container_name: joshgpt-loki
+    command: ["-config.file=/etc/loki/loki-config.yml"]
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    volumes:
+      - ../loki/loki-config.yml:/etc/loki/loki-config.yml:ro
+      - ../runtime/loki:/loki
+    restart: unless-stopped
+    networks:
+      - logs
+
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:10.4.5}
+    container_name: joshgpt-grafana
+    depends_on:
+      - loki
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ../runtime/grafana:/var/lib/grafana
+    restart: unless-stopped
+    networks:
+      - logs
+
+  vector:
+    image: ${VECTOR_IMAGE:-timberio/vector:0.40.1-debian}
+    container_name: joshgpt-vector
+    depends_on:
+      - loki
+    command: ["--config", "/etc/vector/vector.yaml"]
+    environment:
+      LOG_ENV: ${LOG_ENV:-local}
+      VECTOR_LOG: info
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ../vector/vector.yaml:/etc/vector/vector.yaml:ro
+      - ../runtime/vector:/var/lib/vector
+    restart: unless-stopped
+    networks:
+      - logs
+
+networks:
+  logs:
+    driver: bridge

@@ -1,0 +1,12 @@
+# Environment and local overrides
+.env
+.venv/
+compose/docker-compose.override.yml
+
+# Runtime state
+runtime/
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
