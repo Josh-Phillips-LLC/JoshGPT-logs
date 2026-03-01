@@ -1,4 +1,4 @@
-name: joshgpt-logs
+name: joshgpt
 
 services:
   loki:
