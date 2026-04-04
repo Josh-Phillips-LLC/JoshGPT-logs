@@ -41,10 +41,14 @@ services:
     command: ["--config", "/etc/vector/vector.yaml"]
     environment:
       LOG_ENV: ${LOG_ENV:-local}
+      JOSHGPT_VSCODE_LOG_GLOB: ${JOSHGPT_VSCODE_LOG_GLOB:-/mnt/vscode-logs/*.ndjson}
+      JOSHGPT_LMSTUDIO_LOG_GLOB: ${JOSHGPT_LMSTUDIO_LOG_GLOB:-/mnt/lmstudio-logs/*.log}
       VECTOR_LOG: info
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ../vector/vector.yaml:/etc/vector/vector.yaml:ro
+      - ${JOSHGPT_VSCODE_LOGS_HOST_PATH:-../runtime/vscode-logs}:/mnt/vscode-logs:ro
+      - ${JOSHGPT_LMSTUDIO_LOGS_HOST_PATH:-../runtime/lmstudio-logs}:/mnt/lmstudio-logs:ro
       - ../runtime/vector:/var/lib/vector
     restart: unless-stopped
     networks:

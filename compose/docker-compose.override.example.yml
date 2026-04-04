@@ -4,7 +4,10 @@ services:
   vector:
     environment:
       LOG_ENV: dev-local
-    # Example future mounts for phase 2/3 (VS Code / LM Studio logs)
+      # Override these in local development:
+      # JOSHGPT_VSCODE_LOG_GLOB: /mnt/vscode-logs/*.ndjson
+      # JOSHGPT_LMSTUDIO_LOG_GLOB: /mnt/lmstudio-logs/*.log
+    # Example host path mounts (optional):
     # volumes:
-    #   - /path/to/vscode/logs:/mnt/vscode-logs:ro
-    #   - /path/to/lmstudio/logs:/mnt/lmstudio-logs:ro
+    #   - /absolute/path/to/workspace/.joshgpt/logs:/mnt/vscode-logs:ro
+    #   - /Users/$USER/Library/Application Support/LM Studio/logs:/mnt/lmstudio-logs:ro

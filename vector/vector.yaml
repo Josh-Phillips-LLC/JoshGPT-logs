@@ -6,9 +6,19 @@ sources:
   docker:
     type: docker_logs
     auto_partial_merge: true
+  vscode_ndjson:
+    type: file
+    include:
+      - "${JOSHGPT_VSCODE_LOG_GLOB:-/mnt/vscode-logs/*.ndjson}"
+    read_from: beginning
+  lmstudio_native:
+    type: file
+    include:
+      - "${JOSHGPT_LMSTUDIO_LOG_GLOB:-/mnt/lmstudio-logs/*.log}"
+    read_from: beginning
 
 transforms:
-  normalize:
+  normalize_docker:
     type: remap
     inputs:
       - docker
@@ -68,6 +78,34 @@ transforms:
         .tool_call_id = to_string!(parsed.tool_call_id)
       }
 
+      if is_string(parsed.component) {
+        .component = parsed.component
+      }
+      if is_string(parsed.operation) {
+        .operation = parsed.operation
+      }
+      if is_string(parsed.status) {
+        .status = parsed.status
+      }
+      if exists(parsed.duration_ms) {
+        .duration_ms = to_float(parsed.duration_ms) ?? to_int(parsed.duration_ms) ?? null
+      }
+      if is_string(parsed.error_code) {
+        .error_code = parsed.error_code
+      }
+      if is_string(parsed.correlation_source) {
+        .correlation_source = parsed.correlation_source
+      }
+      if is_string(parsed.model) {
+        .model = parsed.model
+      }
+      if is_string(parsed.endpoint) {
+        .endpoint = parsed.endpoint
+      }
+      if is_string(parsed.source_path) {
+        .source_path = parsed.source_path
+      }
+
       .source = "docker"
       .env = get_env_var("LOG_ENV") ?? "local"
 
@@ -78,10 +116,191 @@ transforms:
       if exists(.stream) { attrs.stream = .stream }
       .attrs = attrs
 
+  normalize_vscode:
+    type: remap
+    inputs:
+      - vscode_ndjson
+    source: |
+      raw_message = to_string!(.message)
+      parsed = parse_json(raw_message) ?? {}
+
+      if is_string(parsed.timestamp) {
+        .timestamp = parsed.timestamp
+      } else {
+        .timestamp = format_timestamp!(now(), format: "%+")
+      }
+
+      if is_string(parsed.service) {
+        .service = parsed.service
+      } else {
+        .service = "joshgpt-vscode"
+      }
+
+      if is_string(parsed.level) {
+        .level = downcase(to_string!(parsed.level))
+      } else {
+        .level = "info"
+      }
+
+      if is_string(parsed.event) {
+        .event = parsed.event
+      } else {
+        .event = "log"
+      }
+
+      if is_string(parsed.message) {
+        .message = parsed.message
+      } else {
+        .message = raw_message
+      }
+
+      if exists(parsed.chat_session_id) {
+        .chat_session_id = to_string!(parsed.chat_session_id)
+      } else {
+        .chat_session_id = ""
+      }
+      if exists(parsed.turn_id) {
+        .turn_id = to_string!(parsed.turn_id)
+      } else {
+        .turn_id = ""
+      }
+      if exists(parsed.request_id) {
+        .request_id = to_string!(parsed.request_id)
+      }
+      if exists(parsed.tool_call_id) {
+        .tool_call_id = to_string!(parsed.tool_call_id)
+      }
+
+      if is_string(parsed.component) {
+        .component = parsed.component
+      } else {
+        .component = "vscode-extension"
+      }
+      if is_string(parsed.operation) {
+        .operation = parsed.operation
+      }
+      if is_string(parsed.status) {
+        .status = parsed.status
+      }
+      if exists(parsed.duration_ms) {
+        .duration_ms = to_float(parsed.duration_ms) ?? to_int(parsed.duration_ms) ?? null
+      }
+      if is_string(parsed.error_code) {
+        .error_code = parsed.error_code
+      }
+      if is_string(parsed.correlation_source) {
+        .correlation_source = parsed.correlation_source
+      } else {
+        .correlation_source = "payload"
+      }
+      if is_string(parsed.model) {
+        .model = parsed.model
+      }
+      if is_string(parsed.endpoint) {
+        .endpoint = parsed.endpoint
+      }
+      if exists(.file) {
+        .source_path = to_string!(.file)
+      }
+
+      .source = "vscode"
+      .env = get_env_var("LOG_ENV") ?? "local"
+      .attrs = if is_object(parsed.attrs) { parsed.attrs } else { {} }
+
+  normalize_lmstudio:
+    type: remap
+    inputs:
+      - lmstudio_native
+    source: |
+      raw_message = to_string!(.message)
+      parsed = parse_json(raw_message) ?? {}
+
+      if is_string(parsed.timestamp) {
+        .timestamp = parsed.timestamp
+      } else {
+        .timestamp = format_timestamp!(now(), format: "%+")
+      }
+
+      .service = "lmstudio"
+      if is_string(parsed.level) {
+        .level = downcase(to_string!(parsed.level))
+      } else {
+        .level = "info"
+      }
+      if is_string(parsed.event) {
+        .event = parsed.event
+      } else {
+        .event = "native_log_line"
+      }
+      if is_string(parsed.message) {
+        .message = parsed.message
+      } else {
+        .message = raw_message
+      }
+
+      if exists(parsed.chat_session_id) {
+        .chat_session_id = to_string!(parsed.chat_session_id)
+      } else {
+        .chat_session_id = ""
+      }
+      if exists(parsed.turn_id) {
+        .turn_id = to_string!(parsed.turn_id)
+      } else {
+        .turn_id = ""
+      }
+      if exists(parsed.request_id) {
+        .request_id = to_string!(parsed.request_id)
+      }
+      if exists(parsed.tool_call_id) {
+        .tool_call_id = to_string!(parsed.tool_call_id)
+      }
+
+      .component = "lmstudio-native"
+      if is_string(parsed.operation) {
+        .operation = parsed.operation
+      }
+      if is_string(parsed.status) {
+        .status = parsed.status
+      }
+      if exists(parsed.duration_ms) {
+        .duration_ms = to_float(parsed.duration_ms) ?? to_int(parsed.duration_ms) ?? null
+      }
+      if is_string(parsed.error_code) {
+        .error_code = parsed.error_code
+      }
+      if is_string(parsed.model) {
+        .model = parsed.model
+      }
+      if is_string(parsed.endpoint) {
+        .endpoint = parsed.endpoint
+      }
+      if exists(.file) {
+        .source_path = to_string!(.file)
+      }
+
+      if exists(parsed.chat_session_id) || exists(parsed.turn_id) || exists(parsed.request_id) {
+        .correlation_source = "native"
+      } else {
+        .correlation_source = "heuristic"
+      }
+
+      .source = "lmstudio-native"
+      .env = get_env_var("LOG_ENV") ?? "local"
+      .attrs = if is_object(parsed.attrs) { parsed.attrs } else { {} }
+
+  merge_sources:
+    type: remap
+    inputs:
+      - normalize_docker
+      - normalize_vscode
+      - normalize_lmstudio
+    source: |
+      .
+
   redact:
     type: remap
     inputs:
-      - normalize
+      - merge_sources
     source: |
       clean_message = to_string!(.message)
       clean_message = replace(clean_message, r'(?i)bearer\\s+[a-z0-9\\-\\._=]+', "bearer [REDACTED]")
@@ -103,6 +322,7 @@ transforms:
     source: |
       if .chat_session_id == "" { .chat_session_id = "unknown" }
       if .turn_id == "" { .turn_id = "unknown" }
+      if !exists(.correlation_source) || .correlation_source == "" { .correlation_source = "unknown" }
 
 sinks:
   loki:

@@ -17,6 +17,10 @@ Do not place these high-cardinality values in labels:
 - `turn_id`
 - `request_id`
 - `tool_call_id`
+- `component`
+- `operation`
+- `endpoint`
+- `source_path`
 - user IDs, email addresses, or message text
 
 Keep those values in JSON fields and filter with LogQL JSON parsing.

@@ -32,5 +32,8 @@ jobs:
       - name: Validate YAML syntax
         run: python scripts/validate_yaml.py
 
+      - name: Validate dashboard JSON
+        run: python scripts/validate_dashboards.py
+
       - name: Validate log schema samples
         run: python scripts/validate_samples.py

@@ -47,6 +47,33 @@
     "tool_call_id": {
       "type": "string"
     },
+    "component": {
+      "type": "string"
+    },
+    "operation": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "duration_ms": {
+      "type": "number"
+    },
+    "error_code": {
+      "type": "string"
+    },
+    "correlation_source": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "endpoint": {
+      "type": "string"
+    },
+    "source_path": {
+      "type": "string"
+    },
     "attrs": {
       "type": "object"
     },

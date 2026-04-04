@@ -7,11 +7,11 @@ Centralized logging scaffold for JoshGPT services using Loki, Grafana, and Vecto
 Flow:
 
 1. Docker containers emit stdout/stderr logs.
-2. Vector tails Docker logs, normalizes and redacts events.
-3. Vector forwards JSON events to Loki.
-4. Grafana queries Loki for session and turn-level investigation.
-
-This phase intentionally ingests Docker logs only.
+2. JoshGPT VS Code extension writes NDJSON telemetry in workspace `.joshgpt/logs`.
+3. Vector tails Docker logs + VS Code NDJSON, normalizes and redacts events.
+4. Vector can optionally tail LM Studio native logs (Phase 3 adapter).
+5. Vector forwards JSON events to Loki.
+6. Grafana queries Loki for session and turn-level investigation.
 
 ## Quick Start
 
@@ -45,11 +45,34 @@ just validate
 In Grafana Explore (Loki), filter by correlation fields kept in JSON body:
 
 ```logql
-{source="docker"} | json | chat_session_id="session-20260301-abc123"
+{source=~"docker|vscode|lmstudio-native"} | json | chat_session_id="session-20260301-abc123"
 ```
 
 ```logql
-{source="docker"} | json | chat_session_id="session-20260301-abc123" | turn_id="turn-0007"
+{source=~"docker|vscode|lmstudio-native"} | json | chat_session_id="session-20260301-abc123" | turn_id="turn-0007"
+```
+
+```logql
+sum by (service) (
+  count_over_time({source=~"docker|vscode|lmstudio-native"} | json | chat_session_id="session-20260301-abc123" | turn_id="turn-0007" [5m])
+)
+```
+
+## Local Mounts
+
+`.env.example` includes default local mount paths:
+
+- `JOSHGPT_VSCODE_LOGS_HOST_PATH` -> host directory mounted to `/mnt/vscode-logs`
+- `JOSHGPT_VSCODE_LOG_GLOB` -> Vector glob for VS Code NDJSON
+- `JOSHGPT_LMSTUDIO_LOGS_HOST_PATH` -> host directory mounted to `/mnt/lmstudio-logs`
+- `JOSHGPT_LMSTUDIO_LOG_GLOB` -> Vector glob for LM Studio native logs
+
+LM Studio ingestion is optional. If no files are present, Vector continues ingesting Docker + VS Code streams.
+
+macOS-first LM Studio path hint:
+
+```bash
+/Users/<you>/Library/Application Support/LM Studio/logs
 ```
 
 ## Correlation IDs
@@ -88,6 +111,6 @@ Use `.env` and `compose/docker-compose.override.yml` for local-only values.
 
 ## Rollout Path
 
-- Phase 1: Docker logs (current).
-- Phase 2: Add JoshGPT-vscode and JoshGPT-MCP schema-native instrumentation.
-- Phase 3: Add optional LM Studio log adapter when host path standards are finalized.
+- Phase 1: Docker logs scaffold.
+- Phase 2: Correlated VS Code + MCP instrumentation and ingestion (current).
+- Phase 3: Optional LM Studio native adapter (available, disabled unless log files exist).
